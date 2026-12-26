@@ -113,7 +113,7 @@
                         </div>
                         <div class="min-w-0">
                             <div class="text-xs font-semibold text-slate-200 truncate" id="file-status-text">可拖入 MP3/MP4/LRC/SRT 文件</div>
-                            <div class="text-[10px] text-slate-400 truncate hidden sm:block" id="file-sub-status">支持提取 MP3 内嵌 USLT 歌词与导出嵌入音视频</div>
+                            <div class="text-[10px] text-slate-400 truncate hidden sm:block" id="file-sub-status">支持提取 MP3 内嵌封面与 USLT 歌词，支持导出嵌入音视频</div>
                         </div>
                     </div>
                     
@@ -130,6 +130,30 @@
                 </div>
             </div>
 
+            <!-- Embedded MP3 Cover Display Container -->
+            <div id="cover-container" class="glass-panel rounded-xl p-2.5 border border-slate-800 hidden shrink-0 flex flex-col items-center justify-center bg-slate-950/90 relative group">
+                <div class="w-full flex items-center justify-between text-[11px] text-slate-400 mb-2 px-1">
+                    <div class="flex items-center space-x-1.5">
+                        <i class="fa-solid fa-image text-indigo-400"></i>
+                        <span class="font-medium text-slate-300">MP3 内嵌封面</span>
+                        <span id="cover-meta-badge" class="text-[10px] px-1.5 py-0.2 rounded bg-slate-800 text-slate-400 font-mono"></span>
+                    </div>
+                    <div class="flex items-center space-x-1.5">
+                        <button id="btn-zoom-cover" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 transition flex items-center space-x-1" title="放大查看封面">
+                            <i class="fa-solid fa-expand text-[10px]"></i>
+                            <span>放大</span>
+                        </button>
+                        <button id="btn-toggle-cover" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 transition flex items-center space-x-1" title="收起封面">
+                            <i class="fa-solid fa-chevron-up text-[10px]" id="icon-toggle-cover"></i>
+                            <span id="text-toggle-cover">收起</span>
+                        </button>
+                    </div>
+                </div>
+                <div id="cover-image-wrapper" class="w-full flex items-center justify-center overflow-hidden transition-all duration-200">
+                    <img id="mp3-cover-img" src="" alt="MP3 Cover" class="max-h-56 sm:max-h-72 w-auto aspect-square object-contain rounded-lg border border-slate-800 shadow-xl cursor-zoom-in bg-black" title="点击放大查看封面">
+                </div>
+            </div>
+
             <!-- Video Display Container -->
             <div id="video-container" class="glass-panel rounded-xl p-2 border border-slate-800 hidden shrink-0 flex flex-col items-center justify-center bg-slate-950/90 relative group" style="resize: vertical; overflow: hidden; min-height: 200px; max-height: calc(100dvh - 430px);">
                 <button id="btn-toggle-layout" class="absolute top-3 right-3 z-10 w-8 h-8 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 flex items-center justify-center border border-slate-600 shadow-lg transition opacity-0 group-hover:opacity-100" title="显示/隐藏侧边字幕列表">
@@ -142,6 +166,7 @@
             <div class="glass-panel rounded-xl p-2.5 sm:p-3 flex flex-col space-y-2 relative shrink-0">
                 <div class="flex items-center justify-between text-xs text-slate-400">
                     <div class="flex items-center space-x-2 min-w-0">
+                        <img id="mini-cover-thumb" src="" alt="Cover" class="w-6 h-6 rounded object-cover border border-slate-700 hidden shrink-0 cursor-pointer" title="点击查看/展开封面">
                         <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
                         <span id="current-filename" class="font-medium text-slate-300 truncate max-w-[160px] sm:max-w-[300px]">未加载文件</span>
                     </div>
@@ -282,7 +307,7 @@
                 </div>
 
                 <div class="flex items-center space-x-1.5">
-                    <input id="input-cover-text" type="text" placeholder="输入生成MP3封面文字" class="w-32 bg-slate-950 text-[10px] text-slate-200 px-2 py-0.5 rounded border border-slate-700 focus:outline-none focus:border-indigo-500 transition placeholder:text-slate-600" title="若有文字则生成黑底白字封面写入MP3">
+                    <input id="input-cover-text" type="text" placeholder="输入生成MP3封面文字" class="w-32 bg-slate-950 text-[10px] text-slate-200 px-2 py-0.5 rounded border border-slate-700 focus:outline-none focus:border-indigo-500 transition placeholder:text-slate-600" title="若有文字则生成黑底白字封面写入MP3；留空则保留原封面">
                     
                     <button id="btn-export-lrc" class="px-2 py-0.5 text-xs rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center space-x-1 shadow-sm font-medium" title="导出单独 LRC 文件">
                         <i class="fa-solid fa-file-export text-[10px]"></i>
@@ -327,9 +352,19 @@
 
     </main>
 
+    <!-- Modal: Fullscreen Cover Lightbox -->
+    <div id="modal-cover-lightbox" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-50 flex items-center justify-center hidden p-4 cursor-zoom-out">
+        <div class="relative max-w-2xl w-full flex flex-col items-center">
+            <button id="btn-close-lightbox" class="absolute -top-10 right-0 text-slate-300 hover:text-white text-sm flex items-center space-x-1 bg-slate-800/80 px-3 py-1 rounded-lg border border-slate-700">
+                <i class="fa-solid fa-xmark"></i>
+                <span>关闭预览 (ESC)</span>
+            </button>
+            <img id="lightbox-cover-img" src="" alt="Full Cover" class="max-h-[82dvh] max-w-full rounded-2xl border border-slate-700 shadow-2xl object-contain bg-black">
+        </div>
+    </div>
+
     <!-- Modal: History Cache Manager Dialog -->
     <div id="modal-history" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
-        <!-- 省略部分弹窗内容，保持原样 -->
         <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-4 sm:p-5 shadow-2xl space-y-3 flex flex-col max-h-[80vh]">
             <div class="flex items-center justify-between border-b border-slate-800 pb-2.5 shrink-0">
                 <div class="flex items-center space-x-2 text-amber-400 font-bold text-sm">
@@ -439,7 +474,13 @@
             } catch (err) {}
         }
 
-        // --- ID3 MP3 Cover Generation & Tag Embed --- 
+        async function updateHistoryCount() {
+            const list = await getAllHistoryFromCache();
+            const badge = document.getElementById('badge-history-count');
+            if (badge) badge.textContent = list.length;
+        }
+
+        // --- ID3 MP3 Cover Generation, Extraction & Tag Embed --- 
         async function getCoverImageBytes(text) {
             if (!text) return null;
             const canvas = document.createElement('canvas');
@@ -471,22 +512,87 @@
             });
         }
 
-        function extractUSLTLyrics(arrayBuffer) {
-            if (!arrayBuffer || arrayBuffer.byteLength < 10) return null;
+        // 解除 ID3v2.4 帧级非同步编码 (0xFF 0x00 -> 0xFF)
+        function removeUnsynchronisation(bytes) {
+            const out = new Uint8Array(bytes.length);
+            let j = 0;
+            for (let i = 0; i < bytes.length; i++) {
+                out[j++] = bytes[i];
+                if (bytes[i] === 0xFF && i + 1 < bytes.length && bytes[i + 1] === 0x00) {
+                    i++;
+                }
+            }
+            return out.subarray(0, j);
+        }
+
+        // 解析 APIC 封面帧
+        function parseAPICFrame(frameBytes) {
+            if (!frameBytes || frameBytes.length < 6) return null;
+            const encoding = frameBytes[0];
+            let pos = 1;
+
+            // 读取以 0x00 结尾的 MIME 类型
+            const mimeEnd = frameBytes.indexOf(0, pos);
+            if (mimeEnd === -1) return null;
+            let mime = '';
+            for (let i = pos; i < mimeEnd; i++) {
+                mime += String.fromCharCode(frameBytes[i]);
+            }
+            mime = mime.trim().toLowerCase();
+            if (!mime || mime === 'jpg') mime = 'image/jpeg';
+            else if (mime === 'png') mime = 'image/png';
+            else if (!mime.includes('/')) mime = 'image/' + mime;
+
+            pos = mimeEnd + 1;
+            if (pos >= frameBytes.length) return null;
+
+            const picType = frameBytes[pos]; // 0x03 = Cover (front)
+            pos += 1;
+
+            // 跳过图片描述字符串（根据编码判断 1 字节或 2 字节终止符）
+            if (encoding === 1 || encoding === 2) {
+                let descEnd = -1;
+                for (let i = pos; i < frameBytes.length - 1; i += 2) {
+                    if (frameBytes[i] === 0 && frameBytes[i + 1] === 0) {
+                        descEnd = i;
+                        break;
+                    }
+                }
+                if (descEnd === -1) return null;
+                pos = descEnd + 2;
+            } else {
+                const descEnd = frameBytes.indexOf(0, pos);
+                if (descEnd === -1) return null;
+                pos = descEnd + 1;
+            }
+
+            if (pos >= frameBytes.length) return null;
+            const imgData = frameBytes.slice(pos);
+            if (imgData.length === 0) return null;
+
+            return { picType, mime, data: imgData };
+        }
+
+        // 同时提取 ID3 内嵌 USLT 歌词与 APIC 封面
+        function extractID3Metadata(arrayBuffer) {
+            const result = { lyrics: null, cover: null };
+            if (!arrayBuffer || arrayBuffer.byteLength < 10) return result;
             const view = new DataView(arrayBuffer);
             const bytes = new Uint8Array(arrayBuffer);
 
-            if (bytes[0] !== 0x49 || bytes[1] !== 0x44 || bytes[2] !== 0x33) return null;
+            if (bytes[0] !== 0x49 || bytes[1] !== 0x44 || bytes[2] !== 0x33) return result;
             const verMajor = bytes[3];
             const flags = bytes[5];
             const tagSize = ((bytes[6] & 0x7F) << 21) | ((bytes[7] & 0x7F) << 14) | ((bytes[8] & 0x7F) << 7) | (bytes[9] & 0x7F);
 
             let offset = 10;
-            if (flags & 0x40 && offset + 4 <= arrayBuffer.byteLength) {
+            if ((flags & 0x40) && offset + 4 <= arrayBuffer.byteLength) {
                 const extSize = ((bytes[10] & 0x7F) << 21) | ((bytes[11] & 0x7F) << 14) | ((bytes[12] & 0x7F) << 7) | (bytes[13] & 0x7F);
                 offset += 4 + extSize;
             }
+
             const usltFrames = [];
+            const apicFrames = [];
 
             while (offset < 10 + tagSize && offset + 10 <= arrayBuffer.byteLength) {
                 let frameID = "";
@@ -495,19 +601,34 @@
                     frameID += String.fromCharCode(bytes[offset + i]);
                 }
                 if (!frameID || frameID.length < 3) break;
+
                 let frameSize = 0;
                 if (verMajor === 3) {
                     frameSize = view.getUint32(offset + 4);
                 } else if (verMajor === 4) {
                     frameSize = ((bytes[offset + 4] & 0x7F) << 21) | ((bytes[offset + 5] & 0x7F) << 14) | ((bytes[offset + 6] & 0x7F) << 7) | (bytes[offset + 7] & 0x7F);
                 } else break;
+
+                const frameFlagLow = bytes[offset + 9];
                 offset += 10;
-                if (offset + frameSize > arrayBuffer.byteLength) break;
+                if (frameSize <= 0 || offset + frameSize > arrayBuffer.byteLength) break;
+
+                let rawFrameBytes = bytes.subarray(offset, offset + frameSize);
+
+                // 处理 ID3v2.4 帧级标志（Data Length Indicator & Unsynchronisation）
+                if (verMajor === 4) {
+                    if (frameFlagLow & 0x01 && rawFrameBytes.length > 4) {
+                        rawFrameBytes = rawFrameBytes.subarray(4);
+                    }
+                    if (frameFlagLow & 0x02) {
+                        rawFrameBytes = removeUnsynchronisation(rawFrameBytes);
+                    }
+                }
 
                 if (frameID === 'USLT' || frameID === 'ULT') {
-                    const encoding = bytes[offset];
-                    const lang = String.fromCharCode(bytes[offset + 1], bytes[offset + 2], bytes[offset + 3]).toLowerCase();
-                    const bodyBytes = bytes.subarray(offset + 4, offset + frameSize);
+                    const encoding = rawFrameBytes[0];
+                    const lang = String.fromCharCode(rawFrameBytes[1], rawFrameBytes[2], rawFrameBytes[3]).toLowerCase();
+                    const bodyBytes = rawFrameBytes.subarray(4);
                     let lyricsText = "";
                     if (encoding === 1 || encoding === 2) {
                         let descEnd = -1;
@@ -517,7 +638,7 @@
                         const lyricBytes = descEnd !== -1 ? bodyBytes.subarray(descEnd + 2) : bodyBytes;
                         lyricsText = new TextDecoder(encoding === 2 ? 'utf-16be' : 'utf-16le').decode(lyricBytes);
                     } else {
-                        let descEnd = bodyBytes.indexOf(0);
+                        const descEnd = bodyBytes.indexOf(0);
                         const lyricBytes = descEnd !== -1 ? bodyBytes.subarray(descEnd + 1) : bodyBytes;
                         if (encoding === 3) lyricsText = new TextDecoder('utf-8').decode(lyricBytes);
                         else {
@@ -526,20 +647,34 @@
                         }
                     }
                     if (lyricsText && lyricsText.trim()) usltFrames.push({ lang, text: lyricsText.trim() });
+                } else if (frameID === 'APIC') {
+                    const parsedCover = parseAPICFrame(rawFrameBytes);
+                    if (parsedCover) apicFrames.push(parsedCover);
                 }
+
                 offset += frameSize;
             }
-            if (usltFrames.length === 0) return null;
-            const preferredLangs = ['eng', 'chs', 'zho', 'chi', 'jpn'];
-            usltFrames.sort((a, b) => {
-                const idxA = preferredLangs.indexOf(a.lang);
-                const idxB = preferredLangs.indexOf(b.lang);
-                return (idxA !== -1 ? idxA : 99) - (idxB !== -1 ? idxB : 99);
-            });
-            return usltFrames[0];
+
+            if (usltFrames.length > 0) {
+                const preferredLangs = ['eng', 'chs', 'zho', 'chi', 'jpn'];
+                usltFrames.sort((a, b) => {
+                    const idxA = preferredLangs.indexOf(a.lang);
+                    const idxB = preferredLangs.indexOf(b.lang);
+                    return (idxA !== -1 ? idxA : 99) - (idxB !== -1 ? idxB : 99);
+                });
+                result.lyrics = usltFrames[0];
+            }
+
+            if (apicFrames.length > 0) {
+                // 优先选择 picType === 3 (Front Cover)
+                const frontCover = apicFrames.find(c => c.picType === 3) || apicFrames[0];
+                result.cover = frontCover;
+            }
+
+            return result;
         }
 
-        function embedUSLTLyricsToMP3(arrayBuffer, lrcText, lang = 'eng', imgBytes = null) {
+        function embedUSLTLyricsToMP3(arrayBuffer, lrcText, lang = 'eng', imgBytes = null, imgMime = 'image/jpeg') {
             if (!arrayBuffer) return null;
             const bytes = new Uint8Array(arrayBuffer);
 
@@ -567,7 +702,7 @@
             // 构建 APIC 帧（封面图）
             let apicFrame = null;
             if (imgBytes) {
-                const mimeBytes = encoder.encode('image/jpeg');
+                const mimeBytes = encoder.encode(imgMime || 'image/jpeg');
                 const apicBodyLength = 1 + mimeBytes.length + 1 + 1 + 1 + imgBytes.length;
                 apicFrame = new Uint8Array(10 + apicBodyLength);
                 apicFrame[0] = 0x41; apicFrame[1] = 0x50; apicFrame[2] = 0x49; apicFrame[3] = 0x43;
@@ -619,7 +754,11 @@
             silenceThreshold: 0.015,
             currentFilename: "demo_course",
             currentAudioBlob: null,
-            currentLrcText: ""
+            currentLrcText: "",
+            currentCoverUrl: null,
+            currentCoverBytes: null,
+            currentCoverMime: "image/jpeg",
+            isCoverCollapsed: false
         };
 
         const DEMO_LRC = `[00:00.50]Welcome to EchoMaster, your smart audio repeater.
@@ -636,6 +775,18 @@
             rightPanel: document.getElementById('right-panel'),
             btnToggleLayout: document.getElementById('btn-toggle-layout'),
             dropZone: document.getElementById('drop-zone'),
+            coverContainer: document.getElementById('cover-container'),
+            coverImageWrapper: document.getElementById('cover-image-wrapper'),
+            mp3CoverImg: document.getElementById('mp3-cover-img'),
+            miniCoverThumb: document.getElementById('mini-cover-thumb'),
+            coverMetaBadge: document.getElementById('cover-meta-badge'),
+            btnZoomCover: document.getElementById('btn-zoom-cover'),
+            btnToggleCover: document.getElementById('btn-toggle-cover'),
+            iconToggleCover: document.getElementById('icon-toggle-cover'),
+            textToggleCover: document.getElementById('text-toggle-cover'),
+            modalCoverLightbox: document.getElementById('modal-cover-lightbox'),
+            lightboxCoverImg: document.getElementById('lightbox-cover-img'),
+            btnCloseLightbox: document.getElementById('btn-close-lightbox'),
             videoContainer: document.getElementById('video-container'),
             videoPlayer: document.getElementById('video-player'),
             inputAudio: document.getElementById('input-audio'),
@@ -678,6 +829,64 @@
             waveformLoader: document.getElementById('waveform-loader')
         };
 
+        // ================= 封面显示与交互管理 =================
+        function updateCoverDisplay(coverObj) {
+            if (state.currentCoverUrl) {
+                URL.revokeObjectURL(state.currentCoverUrl);
+                state.currentCoverUrl = null;
+            }
+            state.currentCoverBytes = null;
+            state.currentCoverMime = 'image/jpeg';
+
+            if (coverObj && coverObj.data) {
+                const blob = new Blob([coverObj.data], { type: coverObj.mime });
+                const url = URL.createObjectURL(blob);
+                state.currentCoverUrl = url;
+                state.currentCoverBytes = coverObj.data;
+                state.currentCoverMime = coverObj.mime;
+
+                DOM.mp3CoverImg.src = url;
+                DOM.miniCoverThumb.src = url;
+                DOM.lightboxCoverImg.src = url;
+
+                const sizeKB = (coverObj.data.length / 1024).toFixed(1);
+                const ext = (coverObj.mime.split('/')[1] || 'IMG').toUpperCase();
+                DOM.coverMetaBadge.textContent = `${ext} · ${sizeKB}KB`;
+
+                DOM.coverContainer.classList.remove('hidden');
+                DOM.miniCoverThumb.classList.remove('hidden');
+                setCoverCollapsed(false);
+            } else {
+                DOM.mp3CoverImg.src = '';
+                DOM.miniCoverThumb.src = '';
+                DOM.lightboxCoverImg.src = '';
+                DOM.coverContainer.classList.add('hidden');
+                DOM.miniCoverThumb.classList.add('hidden');
+            }
+        }
+
+        function setCoverCollapsed(collapsed) {
+            state.isCoverCollapsed = collapsed;
+            if (collapsed) {
+                DOM.coverImageWrapper.classList.add('hidden');
+                DOM.iconToggleCover.className = 'fa-solid fa-chevron-down text-[10px]';
+                DOM.textToggleCover.textContent = '展开';
+            } else {
+                DOM.coverImageWrapper.classList.remove('hidden');
+                DOM.iconToggleCover.className = 'fa-solid fa-chevron-up text-[10px]';
+                DOM.textToggleCover.textContent = '收起';
+            }
+        }
+
+        function openCoverLightbox() {
+            if (!state.currentCoverUrl) return;
+            DOM.modalCoverLightbox.classList.remove('hidden');
+        }
+
+        function closeCoverLightbox() {
+            DOM.modalCoverLightbox.classList.add('hidden');
+        }
+
         let isSubtitleHidden = false;
         function toggleSubtitlePanel(hide) {
             isSubtitleHidden = hide;
@@ -703,8 +912,6 @@
         }
 
         // ================= 波形及 Regions 逻辑核心更新 =================
-
-        // 统一渲染全部断句区间 (Regions)，允许用户直接拖拽左右边界调整断点
         function renderRegions() {
             if (!state.wsRegions) return;
             state.wsRegions.clearRegions();
@@ -717,8 +924,8 @@
                     color: idx === state.currentIndex 
                         ? 'rgba(99, 102, 241, 0.4)' 
                         : (idx % 2 === 0 ? 'rgba(255, 255, 255, 0.05)' : 'rgba(255, 255, 255, 0.1)'),
-                    drag: false,   // 不允许拖动整个块
-                    resize: true   // 允许拖动左右边缘改变时间
+                    drag: false,
+                    resize: true
                 });
                 if (!show && region.element) {
                     region.element.style.display = 'none';
@@ -736,7 +943,6 @@
                 plugins: [state.wsRegions]
             });
 
-            // 监听拖动边缘事件，联动前后时间戳
             state.wsRegions.on('region-updated', (region) => {
                 const idx = parseInt(region.id.split('-')[1]);
                 const s = state.sentences[idx];
@@ -746,7 +952,6 @@
                 const diffEnd = region.end - s.end;
                 let changed = false;
 
-                // 拖动了左侧把手 -> 同时修改上一句的结束时间
                 if (Math.abs(diffStart) > 0.001) {
                     s.start = Number(region.start.toFixed(3));
                     if (idx > 0) {
@@ -757,7 +962,6 @@
                     changed = true;
                 }
 
-                // 拖动了右侧把手 -> 同时修改下一句的开始时间
                 if (Math.abs(diffEnd) > 0.001) {
                     s.end = Number(region.end.toFixed(3));
                     if (idx < state.sentences.length - 1) {
@@ -840,7 +1044,6 @@
             });
         }
         function parseSRT(srtText) {
-            // 省略详细代码，与原文逻辑保持一致
             if (!srtText) return [];
             const parsed = [];
             const blocks = srtText.trim().replace(/\r\n/g, '\n').replace(/\r/g, '\n').split(/\n\n+/);
@@ -864,7 +1067,7 @@
             saveToCache({ id: state.currentFilename, filename: state.currentFilename, audioBlob: state.currentAudioBlob, lrcText: state.currentLrcText, sentences: state.sentences });
         }
 
-        // ================= 自动断句功能补充 =================
+        // ================= 自动断句功能 =================
         function analyzeSilenceSegmentation() {
             if (!state.audioBuffer && state.wavesurfer) state.audioBuffer = state.wavesurfer.getDecodedData();
             if (!state.audioBuffer) return alert("请先加载有效的音视频文件！");
@@ -916,22 +1119,19 @@
             triggerCurrentCacheSave();
         }
 
-        // ================= 新增：在当前位置切分断句 =================
+        // ================= 在当前位置切分断句 =================
         function splitAtCurrentTime() {
             if (!state.wavesurfer || state.sentences.length === 0) return;
             const t = state.wavesurfer.getCurrentTime();
             
-            // 找到包含该时间的句子，或者最接近的前一个句子
             let idx = state.sentences.findIndex(s => t >= s.start && t < s.end);
             if (idx === -1) {
-                // 如果刚好落在缝隙里（虽然我们逻辑上是连续的），找最后一个起点小于t的
                 idx = [...state.sentences].reverse().findIndex(s => s.start <= t);
                 if (idx !== -1) idx = state.sentences.length - 1 - idx;
             }
 
             if (idx !== -1) {
                 const s = state.sentences[idx];
-                // 防误触：如果离边缘太近，不切分
                 if (t - s.start < 0.1 || s.end - t < 0.1) return; 
 
                 const newSentence = {
@@ -944,7 +1144,7 @@
                 s.text = (s.text || '原片段') + ' (上半句)';
 
                 state.sentences.splice(idx + 1, 0, newSentence);
-                state.sentences.forEach((sen, i) => sen.id = i); // 重新分配 ID
+                state.sentences.forEach((sen, i) => sen.id = i);
                 
                 renderRegions();
                 renderSentenceList();
@@ -952,19 +1152,17 @@
             }
         }
 
-        // ================= 新增：删除指定断句并合并 =================
+        // ================= 删除指定断句并合并 =================
         function deleteSentence(idx) {
             if (idx < 0 || idx >= state.sentences.length) return;
             
             if (state.sentences.length === 1) {
                 state.sentences = [];
             } else if (idx === 0) {
-                // 如果是第一句，合并给下一句
                 state.sentences[1].start = state.sentences[0].start;
                 state.sentences[1].text = [state.sentences[0].text, state.sentences[1].text].filter(Boolean).join(' ');
                 state.sentences.splice(0, 1);
             } else {
-                // 其他情况，合并给上一句
                 state.sentences[idx - 1].end = state.sentences[idx].end;
                 state.sentences[idx - 1].text = [state.sentences[idx - 1].text, state.sentences[idx].text].filter(Boolean).join(' ');
                 state.sentences.splice(idx, 1);
@@ -1068,12 +1266,18 @@
             else if (DEMO_AUDIO_URL) arrayBuffer = await (await fetch(DEMO_AUDIO_URL)).arrayBuffer();
             if (!arrayBuffer) return alert("未找到有效音频！");
 
-            // 判断是否需要写入封面图
+            // 若输入了封面文字则生成新封面；否则保留原 MP3 中的内嵌封面
             const coverText = DOM.inputCoverText.value.trim();
             let imgBytes = null;
-            if (coverText) imgBytes = await getCoverImageBytes(coverText);
+            let imgMime = 'image/jpeg';
+            if (coverText) {
+                imgBytes = await getCoverImageBytes(coverText);
+            } else if (state.currentCoverBytes) {
+                imgBytes = state.currentCoverBytes;
+                imgMime = state.currentCoverMime;
+            }
 
-            const taggedBlob = embedUSLTLyricsToMP3(arrayBuffer, lrcContent, 'eng', imgBytes);
+            const taggedBlob = embedUSLTLyricsToMP3(arrayBuffer, lrcContent, 'eng', imgBytes, imgMime);
             if (!taggedBlob) return alert("生成失败！");
 
             const url = URL.createObjectURL(taggedBlob);
@@ -1102,7 +1306,6 @@
             const sentence = state.sentences[index];
             if (shouldSeek && state.wavesurfer) state.wavesurfer.setTime(sentence.start);
             
-            // 更新 Regions 颜色高亮
             if (state.wsRegions) {
                 state.wsRegions.getRegions().forEach(r => {
                     const idx = parseInt(r.id.split('-')[1]);
@@ -1124,6 +1327,17 @@
         function bindEvents() {
             DOM.btnToggleLayout.addEventListener('click', (e) => { e.stopPropagation(); toggleSubtitlePanel(!isSubtitleHidden); });
             
+            // 封面交互事件
+            DOM.btnToggleCover.addEventListener('click', () => setCoverCollapsed(!state.isCoverCollapsed));
+            DOM.btnZoomCover.addEventListener('click', openCoverLightbox);
+            DOM.mp3CoverImg.addEventListener('click', openCoverLightbox);
+            DOM.miniCoverThumb.addEventListener('click', () => {
+                if (state.isCoverCollapsed) setCoverCollapsed(false);
+                else openCoverLightbox();
+            });
+            DOM.modalCoverLightbox.addEventListener('click', closeCoverLightbox);
+            DOM.btnCloseLightbox.addEventListener('click', closeCoverLightbox);
+
             // Drag and Drop
             DOM.dropZone.addEventListener('dragover', (e) => { e.preventDefault(); DOM.dropZone.classList.add('border-brand-500', 'bg-brand-950/20'); });
             DOM.dropZone.addEventListener('dragleave', () => DOM.dropZone.classList.remove('border-brand-500', 'bg-brand-950/20'));
@@ -1173,12 +1387,18 @@
             DOM.btnExportLrc.addEventListener('click', exportLRC);
             DOM.btnExportAudio.addEventListener('click', exportAudioWithLyrics);
             DOM.inputSearch.addEventListener('input', renderSentenceList);
+            DOM.btnLoadDemo.addEventListener('click', loadDemoLesson);
             
             window.addEventListener('keydown', (e) => {
+                if (e.code === 'Escape') {
+                    closeCoverLightbox();
+                    return;
+                }
                 if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
                 if (e.code === 'Space') { e.preventDefault(); if (state.wavesurfer) state.wavesurfer.playPause(); }
                 else if (e.code === 'ArrowLeft') { e.preventDefault(); DOM.btnPrev.click(); }
                 else if (e.code === 'ArrowRight') { e.preventDefault(); DOM.btnNext.click(); }
+                else if (e.code === 'KeyR') { e.preventDefault(); DOM.btnReplay.click(); }
             });
         }
 
@@ -1187,18 +1407,29 @@
             DOM.waveformLoader.classList.remove('hidden');
             state.currentFilename = file.name; state.currentAudioBlob = file;
             DOM.currentFilename.textContent = file.name;
+            updateCoverDisplay(null);
             updateVideoLayout(file.type.startsWith('video/') || !!file.name.match(/\.(mp4|mkv|webm|mov|avi)$/i));
             state.wavesurfer.load(URL.createObjectURL(file));
             
             try {
-                const embeddedLyric = extractUSLTLyrics(await file.arrayBuffer());
-                if (embeddedLyric && embeddedLyric.text) {
-                    state.currentLrcText = embeddedLyric.text;
-                    state.sentences = embeddedLyric.text.includes('-->') ? parseSRT(embeddedLyric.text) : parseLRC(embeddedLyric.text);
+                const buffer = await file.arrayBuffer();
+                const id3Data = extractID3Metadata(buffer);
+
+                // 显示 MP3 内嵌封面
+                if (id3Data.cover) {
+                    updateCoverDisplay(id3Data.cover);
+                }
+
+                // 提取内嵌歌词
+                if (id3Data.lyrics && id3Data.lyrics.text) {
+                    state.currentLrcText = id3Data.lyrics.text;
+                    state.sentences = id3Data.lyrics.text.includes('-->') ? parseSRT(id3Data.lyrics.text) : parseLRC(id3Data.lyrics.text);
                     renderRegions(); renderSentenceList();
                     if (state.sentences.length > 0) setActiveSentence(0, false);
                 }
-            } catch (err) {}
+            } catch (err) {
+                console.warn("ID3 parse error:", err);
+            }
             triggerCurrentCacheSave();
         }
 
@@ -1218,8 +1449,10 @@
         function loadDemoLesson() {
             state.currentFilename = "English_Lesson_Sample";
             state.currentLrcText = DEMO_LRC;
+            state.currentAudioBlob = null;
             DOM.currentFilename.textContent = "示例课程 - English Speech";
             DOM.waveformLoader.classList.remove('hidden');
+            updateCoverDisplay(null);
             updateVideoLayout(false);
             state.wavesurfer.load(DEMO_AUDIO_URL);
             state.sentences = parseLRC(DEMO_LRC);
@@ -1227,7 +1460,7 @@
         }
 
         window.addEventListener('DOMContentLoaded', () => {
-            initWaveSurfer(); bindEvents(); loadDemoLesson();
+            initWaveSurfer(); bindEvents(); updateHistoryCount(); loadDemoLesson();
         });
     </script>
 </body>
